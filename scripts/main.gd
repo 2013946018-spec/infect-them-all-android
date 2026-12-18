@@ -26,6 +26,7 @@ const ZOMBIE_SPEEDS := [1.0, 1.28, 0.82, 1.0, 1.08, 0.76, 1.2, 1.0]
 const ZOMBIE_HEALTH := [100.0, 82.0, 180.0, 108.0, 112.0, 260.0, 92.0, 150.0]
 
 var sprite_textures: Dictionary = {}
+var zombie_frames: Dictionary = {}
 var state := "menu"
 var mode := "campaign"
 var level := 1
@@ -70,6 +71,7 @@ var notice_timer := 0.0
 func _ready() -> void:
     rng.randomize()
     _load_sprites()
+    _load_zombie_animation()
     _load_progress()
 
 func _load_sprites() -> void:
@@ -85,6 +87,25 @@ func _load_sprites() -> void:
         var image := Image.new()
         if image.load_png_from_buffer(bytes) == OK:
             sprite_textures[str(key)] = ImageTexture.create_from_image(image)
+
+
+func _load_zombie_animation() -> void:
+    var file := FileAccess.open("res://assets/rileygombart_zombie_animation.json", FileAccess.READ)
+    if file == null:
+        return
+    var manifest: Variant = JSON.parse_string(file.get_as_text())
+    if not (manifest is Dictionary):
+        return
+    var sequences: Dictionary = manifest.get("frames", {})
+    for animation_name in ["idle", "move", "attack"]:
+        var textures: Array[Texture2D] = []
+        var encoded_frames: Array = sequences.get(animation_name, [])
+        for encoded in encoded_frames:
+            var bytes: PackedByteArray = Marshalls.base64_to_raw(str(encoded))
+            var image := Image.new()
+            if image.load_png_from_buffer(bytes) == OK:
+                textures.append(ImageTexture.create_from_image(image))
+        zombie_frames[animation_name] = textures
 
 func _load_progress() -> void:
     var cfg := ConfigFile.new()
@@ -755,11 +776,46 @@ func _draw_units() -> void:
             tint = Color("#e0d9ff")
         _draw_health_marker(c["pos"], float(c["hp"]) / float(c["max_hp"]), bool(c["boss"]))
         _draw_sprite(str(c["sprite"]), c["pos"], 36.0 * scale, tint, player_pos - c["pos"])
-    for z in horde:
-        _draw_sprite("zombie", z["pos"], 29.0, Color("#a7efb0"), player_pos - z["pos"])
-    _draw_sprite("zombie", player_pos, 43.0, ZOMBIE_TINTS[selected_zombie], player_facing)
+    for i in range(horde.size()):
+        var z: Dictionary = horde[i]
+        var z_pos: Vector2 = z["pos"]
+        var z_target := _nearest_cop_index(z_pos)
+        var z_action := "move"
+        if z_target >= 0 and z_pos.distance_to(cops[z_target]["pos"]) < 42.0:
+            z_action = "attack"
+        var z_size := 34.0
+        if selected_zombie == 2 or selected_zombie == 5:
+            z_size = 38.0
+        _draw_zombie(z_pos, z_size, Color("#a7efb0") * ZOMBIE_TINTS[selected_zombie], z_action, player_pos - z_pos, float(i) * 0.19)
+    var player_action := "move" if move_axis.length() > 0.05 else "idle"
+    if player_attack_cd > 0.18:
+        player_action = "attack"
+    _draw_zombie(player_pos, 50.0, ZOMBIE_TINTS[selected_zombie], player_action, player_facing)
     if skill_active > 0.0:
         draw_arc(player_pos, 32.0 + sin(elapsed * 12.0) * 3.0, 0.0, TAU, 40, Color(0.6, 1.0, 0.68, 0.55), 3.0)
+
+
+func _draw_zombie(pos: Vector2, height: float, tint: Color, action: String, facing: Vector2, phase: float = 0.0) -> void:
+    var frames: Array = zombie_frames.get(action, [])
+    if frames.is_empty():
+        frames = zombie_frames.get("idle", [])
+    if frames.is_empty():
+        _draw_sprite("zombie", pos, height, tint, facing)
+        return
+    var fps := 8.0
+    if action == "move":
+        fps = 11.0
+    elif action == "attack":
+        fps = 12.0
+    var frame_index := posmod(int(floor(elapsed * fps + phase * 8.0)), frames.size())
+    var tex: Texture2D = frames[frame_index]
+    var tex_size := tex.get_size()
+    var scale := height / maxf(tex_size.y, 1.0)
+    draw_circle(pos + Vector2(1.0, 12.0), height * 0.32, Color(0.01, 0.02, 0.02, 0.32))
+    var angle := facing.angle() + PI * 0.5 if facing.length() > 0.1 else 0.0
+    draw_set_transform(pos, angle, Vector2(scale, scale))
+    draw_texture(tex, -tex_size * 0.5, tint)
+    draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_sprite(key: String, pos: Vector2, height: float, tint: Color, facing: Vector2) -> void:
     draw_circle(pos + Vector2(1.0, 13.0), height * 0.31, Color(0.02, 0.04, 0.04, 0.28))
@@ -833,7 +889,7 @@ func _draw_menu() -> void:
         draw_line(Vector2(x, 0), Vector2(x + 220, 540), Color(0.34, 0.39, 0.49, 0.13), 2.0)
     draw_rect(Rect2(0, 402, 960, 138), Color("#28303a"))
     draw_circle(Vector2(480, 450), 118, Color(0.08, 0.12, 0.13, 0.6))
-    _draw_sprite("zombie", Vector2(480, 320), 150.0, ZOMBIE_TINTS[selected_zombie], Vector2.UP)
+    _draw_zombie(Vector2(480, 320), 150.0, ZOMBIE_TINTS[selected_zombie], "idle", Vector2.UP)
     draw_string(ThemeDB.fallback_font, Vector2(480, 76), "INFECT THEM ALL", HORIZONTAL_ALIGNMENT_CENTER, -1, 34, Color("#e2f9d6"))
     draw_string(ThemeDB.fallback_font, Vector2(480, 112), "ZOMBIES  |  REANIMATED", HORIZONTAL_ALIGNMENT_CENTER, -1, 15, Color("#b8c8d2"))
 
