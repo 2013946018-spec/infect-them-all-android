@@ -170,11 +170,15 @@ func _spawn_stage() -> void:
     if mode == "survival":
         human_count = 16
         cop_count = 4
+    if mode == "tower":
+        human_count = mini(12 + level, 38)
+        cop_count = mini(5 + int(level / 2), 12)
     for i in range(human_count):
         _spawn_human()
     for i in range(cop_count):
         _spawn_cop(i % 4)
-    if level % 5 == 0:
+    var boss_stage := (mode == "campaign" and level % 5 == 0) or (mode == "tower" and level % 3 == 0)
+    if boss_stage:
         _spawn_cop(4)
         _show_notice("BOSS UNIT DEPLOYED!")
 
@@ -270,9 +274,15 @@ func _update_game(delta: float) -> void:
             _show_notice("NEW WAVE!")
     elif humans.is_empty() and cops.is_empty():
         state = "clear"
-        gold += 80 + level * 12 + horde.size() * 2
+        var clear_bonus := 80 + level * 12 + horde.size() * 2
+        if mode == "tower":
+            clear_bonus += level * 30
+            _show_notice("FLOOR CLEARED!")
+        else:
+            _show_notice("AREA CLEARED!")
+        gold += clear_bonus
+        stage_bonus += clear_bonus
         _save_progress()
-        _show_notice("AREA CLEARED!")
 
     if player_hp <= 0.0:
         player_hp = 0.0
@@ -471,6 +481,8 @@ func _update_horde(delta: float) -> void:
                 z["attack_cd"] = 0.68
         else:
             var chase_speed := 155.0 if target_is_cop else 175.0
+            if skill_active > 0.0 and selected_zombie == 6:
+                chase_speed *= 1.55
             p += (target - p).normalized() * chase_speed * delta
         z["pos"] = p
         horde[i] = z
@@ -642,32 +654,46 @@ func _use_skill() -> void:
         _show_notice("SKILL RECHARGING")
         return
     skill_cd = 13.0
-    var radius := 140.0
     match selected_zombie:
-        0, 3:
-            _infect_area(radius)
+        0:
+            _infect_area(155.0)
             _show_notice("INFECTION WAVE!")
         1:
-            skill_active = 5.0
+            skill_active = 5.5
             _show_notice("RAGE RUN!")
-        2, 5:
-            damage_resist = 7.0
-            _show_notice("IRON BODY!")
+        2:
+            for i in range(cops.size() - 1, -1, -1):
+                if cops[i]["pos"].distance_to(player_pos) < 138.0:
+                    cops[i]["hp"] = float(cops[i]["hp"]) - 88.0
+                    cops[i]["stun"] = 1.4
+            _burst(player_pos, Color("#e9ba58"), 32)
+            _show_notice("BRUTE SHOCKWAVE!")
+        3:
+            _infect_area(92.0)
+            for i in range(cops.size() - 1, -1, -1):
+                if cops[i]["pos"].distance_to(player_pos) < 170.0:
+                    cops[i]["hp"] = float(cops[i]["hp"]) - 54.0
+            _show_notice("PLAGUE CLOUD!")
         4:
             for i in range(cops.size()):
-                if cops[i]["pos"].distance_to(player_pos) < radius:
-                    cops[i]["stun"] = 3.0
-            _show_notice("GROUND POUND!")
+                if cops[i]["pos"].distance_to(player_pos) < 188.0:
+                    cops[i]["stun"] = 3.3
+            _show_notice("TERROR SCREAM!")
+        5:
+            damage_resist = 9.0
+            player_hp = minf(player_max_hp, player_hp + 26.0)
+            _show_notice("TITAN ARMOR!")
         6:
+            skill_active = 6.0
             for z in horde:
-                z["hp"] += 20.0
-            _show_notice("BLOOD SENSE!")
+                z["hp"] += 28.0
+            _show_notice("BLOOD RUSH!")
         7:
-            player_hp = minf(player_max_hp, player_hp + 45.0)
-            for i in range(5):
+            player_hp = minf(player_max_hp, player_hp + 55.0)
+            for i in range(7):
                 if horde.size() < MAX_HORDE - 1:
-                    var a := float(i) * TAU / 5.0
-                    horde.append({"pos": player_pos + Vector2(cos(a), sin(a)) * 28.0, "hp": 50.0, "attack_cd": 0.1})
+                    var a := float(i) * TAU / 7.0
+                    horde.append({"pos": player_pos + Vector2(cos(a), sin(a)) * 32.0, "hp": 65.0, "attack_cd": 0.1})
             _show_notice("REANIMATION!")
     _burst(player_pos, ZOMBIE_TINTS[selected_zombie], 24)
 
@@ -786,7 +812,7 @@ func _draw_units() -> void:
         var z_size := 34.0
         if selected_zombie == 2 or selected_zombie == 5:
             z_size = 38.0
-        _draw_zombie(z_pos, z_size, Color("#a7efb0") * ZOMBIE_TINTS[selected_zombie], z_action, player_pos - z_pos, float(i) * 0.19)
+        _draw_zombie(z_pos, z_size, ZOMBIE_TINTS[selected_zombie], z_action, player_pos - z_pos, float(i) * 0.19)
     var player_action := "move" if move_axis.length() > 0.05 else "idle"
     if player_attack_cd > 0.18:
         player_action = "attack"
@@ -940,11 +966,12 @@ func _draw_result_panel(won: bool) -> void:
     draw_rect(Rect2(0, 0, VIEW.x, VIEW.y), Color(0.01, 0.02, 0.03, 0.72))
     draw_rect(Rect2(220, 120, 520, 330), Color("#151d27"))
     draw_rect(Rect2(225, 125, 510, 320), Color("#2d3a42"))
-    var title := "AREA CLEARED!" if won else "HORDE DESTROYED"
+    var title := "FLOOR CLEARED!" if won and mode == "tower" else ("TIME COMPLETE!" if won and mode == "blitz" else ("AREA CLEARED!" if won else "HORDE DESTROYED"))
     draw_string(ThemeDB.fallback_font, Vector2(480, 190), title, HORIZONTAL_ALIGNMENT_CENTER, -1, 31, Color("#f3dc86") if won else Color("#ef7971"))
     draw_string(ThemeDB.fallback_font, Vector2(480, 235), "INFECTED %d     ELIMINATED %d" % [infections, kills], HORIZONTAL_ALIGNMENT_CENTER, -1, 17, Color.WHITE)
     draw_string(ThemeDB.fallback_font, Vector2(480, 270), "STAGE BONUS  +%d G" % stage_bonus, HORIZONTAL_ALIGNMENT_CENTER, -1, 18, Color("#f3dc86"))
-    _draw_button(Rect2(330, 340, 300, 62), "CONTINUE" if won else "RETRY")
+    var continue_label := "NEXT FLOOR" if won and mode == "tower" else ("PLAY AGAIN" if won and mode == "blitz" else ("CONTINUE" if won else "RETRY"))
+    _draw_button(Rect2(330, 340, 300, 62), continue_label)
     _draw_button(Rect2(330, 420, 300, 50), "MAIN MENU")
 
 func _draw_pause_panel() -> void:
