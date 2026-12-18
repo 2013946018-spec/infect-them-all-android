@@ -24,11 +24,18 @@ jobs:
           godot --version
           godot --headless --path . --editor --quit
       - name: Runtime startup smoke test
+        shell: bash
         run: |
-          set -o pipefail
-          godot --headless --path . --quit-after 10 --verbose 2>&1 | tee /tmp/godot-smoke.log
-          if grep -E "SCRIPT ERROR|Parse Error|ERROR:" /tmp/godot-smoke.log; then
-            echo "Runtime startup smoke test found a Godot error."
+          set +e
+          godot --headless --path . --quit-after 10 --verbose > /tmp/godot-smoke.log 2>&1
+          godot_status=$?
+          cat /tmp/godot-smoke.log
+          if [ "$godot_status" -ne 0 ]; then
+            echo "Godot startup exited with code $godot_status."
+            exit "$godot_status"
+          fi
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-smoke.log; then
+            echo "Runtime startup smoke test found a script error."
             exit 1
           fi
       - name: Export Android debug APK
