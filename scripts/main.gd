@@ -48,6 +48,7 @@ var kills := 0
 var elapsed := 0.0
 var blitz_left := 60.0
 var wave_timer := 0.0
+var survival_wave := 0
 var stage_bonus := 0
 var paused := false
 var move_axis := Vector2.ZERO
@@ -160,6 +161,7 @@ func _spawn_stage() -> void:
     combo_timer = 0.0
     blitz_left = 60.0
     wave_timer = 0.0
+    survival_wave = 0
     stage_bonus = 0
 
     var human_count := mini(18 + level * 2, 46)
@@ -262,16 +264,27 @@ func _update_game(delta: float) -> void:
         blitz_left -= delta
         if blitz_left <= 0.0:
             state = "clear"
+            var blitz_bonus := 35 + infections * 3 + kills * 9
+            gold += blitz_bonus
+            stage_bonus += blitz_bonus
+            _save_progress()
             _show_notice("TIME IS UP!")
     elif mode == "survival":
         wave_timer += delta
         if wave_timer >= 8.0:
             wave_timer = 0.0
-            for i in range(mini(6 + level, 15)):
+            survival_wave += 1
+            var wave_humans := mini(6 + survival_wave * 2, 30)
+            var wave_cops := mini(1 + int(survival_wave / 2), 8)
+            for i in range(wave_humans):
                 _spawn_human()
-            for i in range(1 + int(level / 4)):
-                _spawn_cop(i % 3)
-            _show_notice("NEW WAVE!")
+            for i in range(wave_cops):
+                _spawn_cop(i % 4)
+            if survival_wave % 4 == 0:
+                _spawn_cop(4)
+                _show_notice("BOSS WAVE %d!" % survival_wave)
+            else:
+                _show_notice("WAVE %d INCOMING!" % survival_wave)
     elif humans.is_empty() and cops.is_empty():
         state = "clear"
         var clear_bonus := 80 + level * 12 + horde.size() * 2
@@ -887,7 +900,7 @@ func _draw_hud() -> void:
     if combo >= 2 and combo_timer > 0.0:
         draw_string(ThemeDB.fallback_font, Vector2(520, 52), "COMBO x%d" % combo, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#ffbd43"))
     var mode_label := mode.to_upper()
-    var stage_label := "TIME %.0f" % blitz_left if mode == "blitz" else "STAGE %d" % level
+    var stage_label := "TIME %.0f" % blitz_left if mode == "blitz" else ("WAVE %d" % survival_wave if mode == "survival" else ("FLOOR %d" % level if mode == "tower" else "STAGE %d" % level))
     draw_string(ThemeDB.fallback_font, Vector2(725, 30), "%s  %s" % [mode_label, stage_label], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#e1e7ee"))
     draw_rect(Rect2(890, 9, 54, 48), Color("#242d38"))
     draw_line(Vector2(907, 22), Vector2(907, 44), Color.WHITE, 4.0)
