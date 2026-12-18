@@ -511,7 +511,8 @@ func _update_cops(delta: float) -> void:
         if float(c["stun"]) <= 0.0:
             var threat := _nearest_zombie(p)
             var d: float = threat["distance"]
-            var dir: Vector2 = (threat["pos"] as Vector2 - p).normalized()
+            var threat_pos: Vector2 = threat["pos"]
+            var dir: Vector2 = (threat_pos - p).normalized()
             if d > 205.0:
                 p += dir * float(c["speed"]) * delta
             elif d < 95.0 and not bool(c["boss"]):
