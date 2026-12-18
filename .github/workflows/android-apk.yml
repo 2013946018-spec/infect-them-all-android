@@ -28,7 +28,7 @@ jobs:
           mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" "$PWD/build/InfectThemAll-Android-debug.apk"
           test -s build/InfectThemAll-Android-debug.apk
-          file build/InfectThemAll-Android-debug.apk
+          ls -lh build/InfectThemAll-Android-debug.apk
           unzip -t build/InfectThemAll-Android-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
