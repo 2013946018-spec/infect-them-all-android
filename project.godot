@@ -1,10 +1,10 @@
 config_version=5
 
 [application]
-config/name="Infect Them All Remake"
+config/name="Infect Them All 2 Style Remake"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
-config/description="Offline top-down zombie infection game prototype."
+config/description="Independent offline top-down zombie strategy remake inspired by the sequel."
 
 [display]
 window/size/viewport_width=960
