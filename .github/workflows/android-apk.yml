@@ -1,0 +1,37 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Export Android APK
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.4
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Validate project
+        run: |
+          godot --version
+          godot --headless --path . --editor --quit
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" "$PWD/build/InfectThemAll-Android-debug.apk"
+          test -s build/InfectThemAll-Android-debug.apk
+          file build/InfectThemAll-Android-debug.apk
+          unzip -t build/InfectThemAll-Android-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: InfectThemAll-Android-debug
+          path: build/InfectThemAll-Android-debug.apk
+          if-no-files-found: error
+          retention-days: 14
