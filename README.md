@@ -1,22 +1,49 @@
-# Infect Them All Remake - Android prototype
+# Infect Them All 2 Style Remake (Independent Fan-Made Edition)
 
-An independent, offline, top-down zombie infection prototype. It is not the original game or an official port and contains no original proprietary assets.
+**Android version:** 1.0.0  
+**Engine:** Godot 4.4  
+**Target:** Android ARMv7 / ARM64  
+**Network:** Offline gameplay; no internet permission requested.
 
-## Current gameplay
-- Landscape top-down arena.
-- Green zombie player and virtual joystick.
-- Survivors flee from nearby zombies.
-- Close-range automatic infection.
-- Infected people join the horde and follow the player.
-- Clear each area to unlock a procedurally populated next level.
-- No network access is requested.
+This is an independent, non-official top-down zombie strategy game inspired by the broad gameplay loop of *Infect Them All 2*. It is not the original game, not an official port, and does not contain proprietary original game files.
+
+## Playable systems in this edition
+
+- Eight selectable zombie archetypes with distinct movement/health profiles and special abilities.
+- Infected survivors join and follow the player's horde.
+- Horde AI automatically chases and attacks nearby hostile units.
+- Hostile police, soldiers, elite shooters and a large robot boss unit.
+- Boss encounters in campaign and tower progression.
+- Campaign stages, tower floors, survival waves and a timed blitz mode.
+- Persistent gold and upgrades for movement speed, health and infection range.
+- Combo/reward popups, hit particles, health bars, cooldowns and stage summaries.
+- Three rotating map themes: urban streets, park and industrial road.
+- Landscape touch controls with a virtual movement stick and special-skill button.
+- Progress stored locally on the device.
+
+## Controls
+
+- Left virtual stick: move.
+- Red SKILL button: use the selected zombie's active ability.
+- Pause icon in the upper right: pause or return to the main menu.
+- The game can also be tested with WASD / arrow keys in the desktop editor.
+
+## Asset credits and licenses
+
+See [ASSET_CREDITS.md](ASSET_CREDITS.md). The bundled external sprites are CC0 assets. No assets are extracted from the commercial *Infect Them All* games.
 
 ## Android build
-Every push to `main` runs the **Build Android APK** GitHub Actions workflow.
-Open the repository's **Actions** tab. When the run succeeds, download the artifact named `InfectThemAll-Android-debug`. It contains a debug-signed APK for testing on Android.
 
-## Limitations
-This is an early prototype with original procedural placeholder graphics. It does not yet reproduce the original game's art, animation, authored campaign, full roster, bosses, progression, audio, or menus. Those require additional development and original/licensed assets.
+Every push to `main` runs the **Build Android APK** GitHub Actions workflow. When a run succeeds, download the artifact named `InfectThemAll-Android-debug`.
 
-## Build environment
-Godot 4.4 CI image with Android export templates and Android SDK.
+The APK is debug-signed for testing, not a Play Store production release. Android may display the usual unknown-source installation warning.
+
+## Important scope notes
+
+This is a feature-complete first independent remake release, not a one-to-one recreation of the commercial sequel. The campaign stages and three map themes are generated/parametric rather than the original hand-authored 100-stage campaign. Some character classes share the bundled animated zombie base model with different gameplay tuning and tinting. The original sequel's complete art, 3D models, audio, exact animations, enemy roster and level data are not included.
+
+The game has passed the headless Godot project validation and Android APK export in CI. It still needs hands-on testing across target Android devices, including your vivo phone.
+
+## License
+
+The game code in this repository is MIT-licensed. Third-party art remains under the license stated in [ASSET_CREDITS.md](ASSET_CREDITS.md).
